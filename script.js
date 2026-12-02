@@ -1,3 +1,6 @@
+
+"use strict";
+
 // ==========================================
 // 1. TYPING ANIMATION
 // ==========================================
@@ -16,37 +19,30 @@ let charIndex = 0;
 let deleting = false;
 
 function typeEffect() {
-
     if (!typingText) return;
 
     const currentRole = roles[roleIndex];
 
     if (!deleting) {
+        charIndex++;
 
         typingText.textContent =
-            currentRole.substring(0, charIndex + 1);
-
-        charIndex++;
+            currentRole.substring(0, charIndex);
 
         if (charIndex === currentRole.length) {
             deleting = true;
-
             setTimeout(typeEffect, 1800);
             return;
         }
-
     } else {
+        charIndex--;
 
         typingText.textContent =
-            currentRole.substring(0, charIndex - 1);
-
-        charIndex--;
+            currentRole.substring(0, charIndex);
 
         if (charIndex === 0) {
             deleting = false;
-
-            roleIndex =
-                (roleIndex + 1) % roles.length;
+            roleIndex = (roleIndex + 1) % roles.length;
         }
     }
 
@@ -65,33 +61,40 @@ const navMenu = document.getElementById("nav-menu");
 const navLinks = document.querySelectorAll(".nav-link");
 
 function closeMenu() {
+    if (!navMenu || !menuToggle) return;
 
     navMenu.classList.remove("open");
     menuToggle.classList.remove("active");
+
     menuToggle.setAttribute("aria-expanded", "false");
+
     document.body.classList.remove("menu-open");
 }
 
-menuToggle.addEventListener("click", function () {
+if (menuToggle && navMenu) {
+    menuToggle.addEventListener("click", () => {
+        const isOpen = navMenu.classList.toggle("open");
 
-    const isOpen = navMenu.classList.toggle("open");
+        menuToggle.classList.toggle("active", isOpen);
 
-    menuToggle.classList.toggle("active");
+        menuToggle.setAttribute(
+            "aria-expanded",
+            String(isOpen)
+        );
 
-    menuToggle.setAttribute("aria-expanded", isOpen);
-
-    document.body.classList.toggle("menu-open", isOpen);
-});
-
+        document.body.classList.toggle("menu-open", isOpen);
+    });
+}
 
 navLinks.forEach(link => {
+    link.addEventListener("click", closeMenu);
+});
 
-    link.addEventListener("click", function () {
-
+// Close mobile menu with Escape key
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
         closeMenu();
-
-    });
-
+    }
 });
 
 
@@ -101,15 +104,21 @@ navLinks.forEach(link => {
 
 const navbar = document.getElementById("navbar");
 
-window.addEventListener("scroll", function () {
+function updateNavbar() {
+    if (!navbar) return;
 
     if (window.scrollY > 50) {
         navbar.classList.add("scrolled");
     } else {
         navbar.classList.remove("scrolled");
     }
+}
 
+window.addEventListener("scroll", updateNavbar, {
+    passive: true
 });
+
+updateNavbar();
 
 
 // ==========================================
@@ -118,158 +127,213 @@ window.addEventListener("scroll", function () {
 
 const revealElements = document.querySelectorAll(".reveal");
 
-const revealObserver = new IntersectionObserver(
-    function (entries, observer) {
+const prefersReducedMotion =
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        entries.forEach(entry => {
+if ("IntersectionObserver" in window && !prefersReducedMotion) {
 
-            if (entry.isIntersecting) {
+    const revealObserver = new IntersectionObserver(
+        (entries, observer) => {
 
-                entry.target.classList.add("visible");
+            entries.forEach(entry => {
 
-                observer.unobserve(entry.target);
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
 
-            }
+                    observer.unobserve(entry.target);
+                }
 
-        });
+            });
 
-    },
-    {
-        threshold: 0.12
-    }
-);
+        },
+        {
+            threshold: 0.12
+        }
+    );
 
-revealElements.forEach(element => {
+    revealElements.forEach(element => {
+        revealObserver.observe(element);
+    });
 
-    revealObserver.observe(element);
+} else {
 
-});
+    revealElements.forEach(element => {
+        element.classList.add("visible");
+    });
+
+}
 
 
 // ==========================================
 // 5. ACTIVE NAVIGATION
 // ==========================================
 
-const sections = document.querySelectorAll("section[id]");
+const sections = document.querySelectorAll("main section[id]");
 
-const sectionObserver = new IntersectionObserver(
-    function (entries) {
+if ("IntersectionObserver" in window) {
 
-        entries.forEach(entry => {
+    const sectionObserver = new IntersectionObserver(
+        entries => {
 
-            if (entry.isIntersecting) {
+            entries.forEach(entry => {
+
+                if (!entry.isIntersecting) return;
 
                 const sectionId = entry.target.id;
 
                 navLinks.forEach(link => {
 
-                    link.classList.remove("active");
+                    const isActive =
+                        link.getAttribute("href") === "#" + sectionId;
 
-                    if (link.getAttribute("href") === "#" + sectionId) {
-                        link.classList.add("active");
-                    }
+                    link.classList.toggle("active", isActive);
 
                 });
 
-            }
+            });
 
-        });
+        },
+        {
+            rootMargin: "-35% 0px -55% 0px"
+        }
+    );
 
-    },
-    {
-        rootMargin: "-35% 0px -55% 0px"
-    }
-);
-
-sections.forEach(section => {
-
-    sectionObserver.observe(section);
-
-});
+    sections.forEach(section => {
+        sectionObserver.observe(section);
+    });
+}
 
 
 // ==========================================
-// 6. BACK TO TOP BUTTON
+// 6. SCROLL TO TOP BUTTON
 // ==========================================
 
 const scrollTopButton = document.getElementById("scroll-top");
 
-window.addEventListener("scroll", function () {
+function updateScrollButton() {
+
+    if (!scrollTopButton) return;
 
     if (window.scrollY > 400) {
-
         scrollTopButton.classList.add("show");
-
     } else {
-
         scrollTopButton.classList.remove("show");
-
     }
+}
 
+window.addEventListener("scroll", updateScrollButton, {
+    passive: true
 });
 
-scrollTopButton.addEventListener("click", function () {
+if (scrollTopButton) {
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
+    scrollTopButton.addEventListener("click", () => {
 
-});
-
-
-// ==========================================
-// 7. SMOOTH SCROLL
-// ==========================================
-
-document.querySelectorAll('a[href^="#"]').forEach(link => {
-
-    link.addEventListener("click", function (event) {
-
-        const target = document.querySelector(
-            this.getAttribute("href")
-        );
-
-        if (target) {
-
-            event.preventDefault();
-
-            target.scrollIntoView({
-                behavior: "smooth"
-            });
-
-        }
+        window.scrollTo({
+            top: 0,
+            behavior: prefersReducedMotion ? "auto" : "smooth"
+        });
 
     });
-
-});
-
-
-// ==========================================
-// 8. FOOTER YEAR
-// ==========================================
-
-const footer = document.querySelector(".footer");
-
-if (footer) {
-
-    const year = new Date().getFullYear();
-
-    footer.querySelector("p").textContent =
-        `Designed & built by Sharath Shankar. © ${year}`;
 
 }
 
 
 // ==========================================
-// 9. CONSOLE MESSAGE
+// 7. SMOOTH INTERNAL NAVIGATION
+// ==========================================
+
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+
+    link.addEventListener("click", event => {
+
+        const href = link.getAttribute("href");
+
+        if (!href || href === "#") return;
+
+        const target = document.querySelector(href);
+
+        if (!target) return;
+
+        event.preventDefault();
+
+        closeMenu();
+
+        target.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "start"
+        });
+
+    });
+
+});
+
+
+// ==========================================
+// 8. DYNAMIC FOOTER YEAR
+// ==========================================
+
+const footerText = document.getElementById("footer-text");
+
+if (footerText) {
+
+    const currentYear = new Date().getFullYear();
+
+    footerText.textContent =
+        `Designed & built by Sharath Shankar. © ${currentYear}`;
+
+}
+
+
+// ==========================================
+// 9. IMAGE FALLBACK
+// ==========================================
+
+const profileImage = document.querySelector(".profile-image");
+
+if (profileImage) {
+
+    profileImage.addEventListener("error", () => {
+
+        console.error(
+            "Profile image not found. Check the profile.jpg filename."
+        );
+
+        profileImage.alt = "Profile image unavailable";
+
+    });
+
+}
+
+
+// ==========================================
+// 10. RESUME LINK VALIDATION
+// ==========================================
+
+const resumeLinks = document.querySelectorAll(
+    'a[href="Sharath_Shankar_Resume.pdf"]'
+);
+
+resumeLinks.forEach(link => {
+
+    link.addEventListener("click", () => {
+
+        console.log("Resume link clicked.");
+
+    });
+
+});
+
+
+// ==========================================
+// 11. CONSOLE MESSAGE
 // ==========================================
 
 console.log(
     "%cWelcome to Sharath Shankar's Portfolio!",
-    "color: #38bdf8; font-size: 18px; font-weight: bold;"
+    "color:#38bdf8;font-size:18px;font-weight:bold;"
 );
 
 console.log(
-    "AWS Cloud | DevOps | Terraform | Docker | CI/CD"
+    "AWS | DevOps | Terraform | Docker | Kubernetes | CI/CD"
 );
